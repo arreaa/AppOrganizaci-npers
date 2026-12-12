@@ -1,0 +1,93 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ───────────── Tokens ───────────── */
+:root,
+.dark {
+  --bg: 16 17 20;          /* #101114 */
+  --bg2: 21 23 28;         /* #15171C */
+  --card: 27 30 36;        /* #1B1E24 */
+  --elevated: 33 36 43;    /* hover / popovers */
+  --line: 41 45 53;        /* #292D35 */
+  --fg: 245 245 247;       /* #F5F5F7 */
+  --muted: 146 152 164;    /* #9298A4 */
+  --faint: 98 104 116;
+  --accent: 139 124 255;   /* #8B7CFF */
+  --success: 101 201 149;  /* #65C995 */
+  --info: 105 168 255;     /* #69A8FF */
+  --warning: 232 164 91;   /* #E8A45B */
+  --danger: 240 112 122;
+  color-scheme: dark;
+}
+
+.light {
+  --bg: 244 244 247;
+  --bg2: 250 250 252;
+  --card: 255 255 255;
+  --elevated: 240 241 245;
+  --line: 226 228 234;
+  --fg: 21 23 28;
+  --muted: 104 110 124;
+  --faint: 150 155 168;
+  --success: 46 160 104;
+  --info: 52 120 230;
+  --warning: 205 125 40;
+  --danger: 220 70 85;
+  color-scheme: light;
+}
+
+@layer base {
+  * { @apply border-line; min-width: 0; }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  ::selection { background: rgb(var(--accent) / 0.35); }
+  input, textarea, select, button { font: inherit; }
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+  .light input[type='date']::-webkit-calendar-picker-indicator,
+  .light input[type='time']::-webkit-calendar-picker-indicator { filter: none; }
+  :focus-visible { outline: 2px solid rgb(var(--accent) / 0.7); outline-offset: 2px; border-radius: 8px; }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line/70 bg-card shadow-soft;
+  }
+  .card-hover { @apply transition-colors hover:border-line hover:bg-elevated/60; }
+  .label { @apply text-[12px] font-medium text-muted; }
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line bg-bg2 px-1 font-mono text-[10.5px] text-muted;
+  }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .skeleton {
+    background: linear-gradient(90deg, rgb(var(--elevated)) 0%, rgb(var(--line) / 0.7) 50%, rgb(var(--elevated)) 100%);
+    background-size: 800px 100%;
+    @apply animate-shimmer rounded-lg;
+  }
+  .grid-bg {
+    background-image: radial-gradient(rgb(var(--fg) / 0.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
