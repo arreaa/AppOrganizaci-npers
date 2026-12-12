@@ -62,7 +62,11 @@ La app ya funciona sin Supabase. Para sincronizar entre dispositivos:
 3. Copia `.env.example` a `.env.local` y rellena `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (clave **pública**).
 4. Falta por construir: pantalla de login (Supabase Auth) y conectar `createSupabaseAdapter()` al store (`pullAll` al entrar, `pushAll` para migrar lo local, `upsert`/`remove` en cada cambio).
 
-## Life AI (pendiente de activar)
+## Life AI
+
+Con Gemini: crea una clave en [Google AI Studio](https://aistudio.google.com/apikey), guárdala en Supabase → Edge Functions → Secrets como `GEMINI_API_KEY` (opcional `GEMINI_MODEL`, por defecto `gemini-3.8-flash`) y despliega la función `life-ai`. Si existe `GEMINI_API_KEY` se usa Gemini; si no, Claude con `ANTHROPIC_API_KEY`.
+
+### Con Claude (alternativa)
 
 No hay ninguna IA simulada: el chat está desactivado hasta que configures un servidor real.
 La clave de Anthropic nunca va al navegador; vive como secreto en una Edge Function.

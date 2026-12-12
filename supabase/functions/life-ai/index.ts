@@ -1,8 +1,9 @@
 // Supabase Edge Function: life-ai
 // ---------------------------------------------------------------
-// Proxy seguro entre LIFE OS y la API de Claude (Anthropic).
-// La clave ANTHROPIC_API_KEY vive SÓLO aquí, como secreto del servidor:
-//   supabase secrets set ANTHROPIC_API_KEY=...
+// Proxy seguro entre LIFE OS y un modelo de IA. Usa el primero que encuentre:
+//   · GEMINI_API_KEY     → Google Gemini (modelo en GEMINI_MODEL, por defecto gemini-3.8-flash)
+//   · ANTHROPIC_API_KEY  → Claude (Anthropic)
+// Las claves viven SÓLO aquí, como secretos del servidor (Edge Functions → Secrets).
 // El navegador nunca la ve. El frontend envía { messages, context } y
 // recibe { reply }.
 //
@@ -38,8 +39,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 
+  const geminiKey = Deno.env.get('GEMINI_API_KEY')
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
-  if (!apiKey) return json({ error: 'Falta el secreto ANTHROPIC_API_KEY en el servidor' }, 500)
+  if (!geminiKey && !apiKey) return json({ error: 'Falta el secreto GEMINI_API_KEY (o ANTHROPIC_API_KEY) en el servidor' }, 500)
 
   let body: { messages?: InMsg[]; context?: unknown }
   try {
@@ -55,6 +57,7 @@ Deno.serve(async (req: Request) => {
   while (msgs.length && msgs[0].role !== 'user') msgs.shift()
 
   const context = JSON.stringify(body.context ?? {}).slice(0, 60_000)
+  if (geminiKey) return askGemini(geminiKey, msgs, context)
   const client = new Anthropic({ apiKey })
 
   try {
@@ -87,3 +90,36 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'No se pudo contactar con la API' }, 502)
   }
 })
+
+// ─────────── Google Gemini (API REST generateContent) ───────────
+async function askGemini(key: string, msgs: InMsg[], context: string) {
+  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.8-flash'
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+  let res: Response
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `${SYSTEM}\n\nDatos actuales de LIFE OS (JSON):\n${context}` }] },
+        contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 4096 },
+      }),
+    })
+  } catch {
+    return json({ error: 'No se pudo contactar con Gemini' }, 502)
+  }
+  // deno-lint-ignore no-explicit-any
+  const data: any = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    if (res.status === 429) return json({ error: 'Has superado el límite gratuito de Gemini; espera un poco.' }, 429)
+    if (res.status === 400 || res.status === 403) return json({ error: `Gemini rechazó la petición: ${data?.error?.message ?? 'revisa la clave GEMINI_API_KEY'}` }, 502)
+    if (res.status === 404) return json({ error: `El modelo "${model}" no existe; cambia el secreto GEMINI_MODEL.` }, 502)
+    return json({ error: `Error de Gemini (${res.status})` }, 502)
+  }
+  if (data?.promptFeedback?.blockReason) return json({ reply: 'No puedo ayudar con esa petición. Prueba a reformularla.', refused: true })
+  const cand = data?.candidates?.[0]
+  // deno-lint-ignore no-explicit-any
+  const reply = (cand?.content?.parts ?? []).filter((p: any) => typeof p.text === 'string' && !p.thought).map((p: any) => p.text).join('').trim()
+  return json({ reply: reply || 'No he podido generar una respuesta.', model, truncated: cand?.finishReason === 'MAX_TOKENS' })
+}

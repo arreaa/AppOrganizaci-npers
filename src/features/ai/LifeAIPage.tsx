@@ -197,7 +197,7 @@ function ConnectionCard() {
         <Field label="URL del servidor" hint={DEFAULT_ENDPOINT ? 'Vacío = la función life-ai de tu proyecto de Supabase.' : 'p. ej. https://TU-PROYECTO.supabase.co/functions/v1/life-ai'}>
           <Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://…" inputMode="url" />
         </Field>
-        <Field label="Clave pública (opcional)" hint="La clave anon de Supabase. Nunca la clave de Anthropic.">
+        <Field label="Clave pública (opcional)" hint="La clave anon de Supabase. Nunca la clave de la IA.">
           <Input value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi…" type="password" autoComplete="off" />
         </Field>
         {err && <p className="text-[12.5px] text-danger">{err}</p>}
@@ -242,8 +242,8 @@ function ContextCard() {
 
 function HowItWorks() {
   const steps = [
-    { icon: KeyRound, text: 'Tu clave de Anthropic se guarda como secreto en el servidor (Supabase), nunca en el navegador.' },
-    { icon: Server, text: 'La función supabase/functions/life-ai recibe tu mensaje y el resumen de datos, y llama a Claude.' },
+    { icon: KeyRound, text: 'La clave de la IA (Gemini o Anthropic) se guarda como secreto en Supabase, nunca en el navegador.' },
+    { icon: Server, text: 'La función supabase/functions/life-ai recibe tu mensaje y el resumen de datos, y llama al modelo de IA.' },
     { icon: ShieldCheck, text: 'La app sólo guarda la URL del servidor y, como mucho, una clave pública.' },
   ]
   return (
@@ -258,7 +258,7 @@ function HowItWorks() {
         ))}
       </ol>
       <p className="mt-4 rounded-xl border border-line bg-bg2 p-3 text-[12px] leading-relaxed text-muted">
-        Pasos: crear un proyecto en Supabase, <code className="text-fg">supabase secrets set ANTHROPIC_API_KEY=…</code>, <code className="text-fg">supabase functions deploy life-ai</code> y pegar aquí la URL. Detalle en el README.
+        Pasos: en Supabase → Edge Functions, añadir el secreto <code className="text-fg">GEMINI_API_KEY</code> y desplegar la función <code className="text-fg">life-ai</code>. Detalle en el README.
       </p>
     </Card>
   )
