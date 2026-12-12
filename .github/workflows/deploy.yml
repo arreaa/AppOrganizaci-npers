@@ -24,12 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Usa las claves públicas de Supabase de .env.production
       - run: npm run build
-        env:
-          # Valores PÚBLICOS (Settings → Secrets and variables → Actions → Variables).
-          # Si no existen, la app funciona en modo local sin cuentas.
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
