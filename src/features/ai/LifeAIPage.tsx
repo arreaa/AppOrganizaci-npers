@@ -7,6 +7,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, PageHeader, Switch, Text
 import { Modal } from '@/components/ui/overlay'
 import { cn } from '@/lib/utils'
 import { askLifeAI, isValidEndpoint, LifeAIError, looksLikeSecret, type ChatMessage } from './client'
+import { cloudEnabled, supabase } from '@/data/sync/client'
 import { buildContext, CONTEXT_MODULES, type ContextModule } from './context'
 
 /** Conversación en memoria (no se guarda en disco). */
@@ -17,6 +18,12 @@ const useChat = create<{ messages: ChatMessage[]; set: (m: ChatMessage[]) => voi
   setModules: (modules) => set({ modules }),
 }))
 
+/** Con cuentas de Supabase, se usa por defecto la función life-ai del mismo proyecto. */
+const DEFAULT_ENDPOINT = cloudEnabled ? `${(import.meta.env.VITE_SUPABASE_URL as string).replace(/\/$/, '')}/functions/v1/life-ai` : ''
+function resolveConfig(ai: { endpoint: string; publicKey?: string }) {
+  return ai.endpoint ? ai : { endpoint: DEFAULT_ENDPOINT, publicKey: import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined }
+}
+
 const SUGGESTIONS = [
   '¿Cómo organizo la semana para llegar a mis exámenes?',
   'Resume mi actividad de los últimos 7 días',
@@ -26,7 +33,7 @@ const SUGGESTIONS = [
 
 export function LifeAIPage() {
   const ai = useStore((s) => s.settings.ai)
-  const connected = isValidEndpoint(ai.endpoint)
+  const connected = isValidEndpoint(resolveConfig(ai).endpoint)
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
@@ -71,7 +78,9 @@ function ChatPanel({ connected }: { connected: boolean }) {
     const ctrl = new AbortController()
     abortRef.current = ctrl
     try {
-      const reply = await askLifeAI(settings.ai, next, buildContext(db, settings, modules), ctrl.signal)
+      const cfg = resolveConfig(settings.ai)
+      const token = cloudEnabled && !settings.ai.endpoint ? (await supabase?.auth.getSession())?.data.session?.access_token : undefined
+      const reply = await askLifeAI(token ? { ...cfg, bearer: token } : cfg, next, buildContext(db, settings, modules), ctrl.signal)
       set([...next, { role: 'assistant', content: reply }])
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError(e instanceof LifeAIError ? e.message : 'Error inesperado al contactar con el servidor.')
@@ -185,7 +194,7 @@ function ConnectionCard() {
     <Card className="p-5">
       <CardHeader className="px-0 pt-0" title="Conexión" icon={PlugZap} subtitle="Tu propio servidor intermedio (proxy)" />
       <div className="mt-4 space-y-3.5">
-        <Field label="URL del servidor" hint="p. ej. https://TU-PROYECTO.supabase.co/functions/v1/life-ai">
+        <Field label="URL del servidor" hint={DEFAULT_ENDPOINT ? 'Vacío = la función life-ai de tu proyecto de Supabase.' : 'p. ej. https://TU-PROYECTO.supabase.co/functions/v1/life-ai'}>
           <Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://…" inputMode="url" />
         </Field>
         <Field label="Clave pública (opcional)" hint="La clave anon de Supabase. Nunca la clave de Anthropic.">

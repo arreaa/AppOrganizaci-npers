@@ -15,6 +15,8 @@ export interface AIConfig {
   endpoint: string
   /** Clave pública (anon) de Supabase u otro token de sesión. Nunca la clave de Anthropic. */
   publicKey?: string
+  /** Token de sesión del usuario (Supabase Auth), si lo hay. */
+  bearer?: string
 }
 
 export class LifeAIError extends Error {
@@ -46,6 +48,7 @@ export async function askLifeAI(cfg: AIConfig, messages: ChatMessage[], context:
     headers.Authorization = `Bearer ${cfg.publicKey}`
     headers.apikey = cfg.publicKey
   }
+  if (cfg.bearer) headers.Authorization = `Bearer ${cfg.bearer}`
   let res: Response
   try {
     res = await fetch(cfg.endpoint, { method: 'POST', headers, body: JSON.stringify({ messages, context }), signal })
